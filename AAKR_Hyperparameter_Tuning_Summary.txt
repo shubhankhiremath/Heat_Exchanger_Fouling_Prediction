@@ -1,0 +1,97 @@
+AAKR Hyperparameter Tuning Summary
+==================================
+
+Purpose
+-------
+This document summarizes the AAKR (Kernel regression) tuning workflow recorded
+in Fouling_ML_Model_Comparison.ipynb and the associated result tables. In the
+notebook, plain AAKR predicts using Gaussian-kernel weights over the training
+observations. The notebook also tests two related AAKR variants.
+
+Data and evaluation setup
+-------------------------
+- Target: Rf_m2K_W (fouling resistance).
+- Data: 1,000 rows from one digitized, continuous heat-exchanger experiment.
+- Inputs: the selected "physics" feature set, with 10 variables:
+  TempHotIn, TempHotOut, TempColdIn, TempColdOut, Fhot, Fcold, Time_hr,
+  Delta_Thot, Delta_Tcold, and Flow_Ratio.
+- Target-derived and leakage-prone columns were excluded from the input set.
+- The data was split in time order: the first 70% for training and the final
+  30% for a held-out test. The test block was not used for parameter selection.
+- Model inputs were standardized within the estimator pipeline. The target was
+  standardized for fitting and transformed back for predictions and reported
+  error metrics. Consequently, the bandwidth values below apply to the
+  standardized feature space.
+- Parameter selection minimized forward-chaining RMSE using three
+  TimeSeriesSplit folds and a 10-row gap between each training and validation
+  section. The gap helps reduce the effect of neighboring, highly similar rows.
+
+What was tuned
+--------------
+Grid search compared 48 AAKR variant/parameter combinations:
+
+1. Plain AAKR: Gaussian-kernel weighted average of historical target values.
+   Bandwidth candidates: 0.2, 0.35, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, and 5.0.
+2. HybridAAKR: a Ridge trend model plus Gaussian-kernel regression on the
+   training residuals. It used the same nine bandwidth candidates and Ridge
+   alpha candidates 0.1, 1.0, and 10.0.
+3. LocalLinearAAKR: locally weighted Ridge regression. Bandwidth candidates:
+   0.75, 1.5, 3.0, and 5.0; local Ridge penalty candidates: 0.001, 0.01,
+   and 0.1.
+
+The total was 9 plain AAKR candidates + 27 HybridAAKR candidates + 12
+LocalLinearAAKR candidates. Each candidate was evaluated with the same
+training-only, three-fold time-series cross-validation procedure.
+
+Selected configuration
+----------------------
+The best configuration recorded by the notebook was:
+
+  Variant: HybridAAKR
+  Kernel bandwidth: 0.35
+  Ridge alpha: 1.0
+  Training-only forward-chaining CV RMSE: 7.126e-05
+
+HybridAAKR first fits a Ridge model to capture a broad trend, then applies
+kernel regression to the remaining training residuals. The selected bandwidth
+controls how quickly the residual contribution decreases with distance in the
+standardized feature space.
+
+Validation results
+------------------
+- Nested rolling-origin evaluation within the training period, where each
+  outer validation section was not used to fit or tune its predictions:
+  525 out-of-fold rows; R2 = 0.938; MAE = 7.43e-05; RMSE = 9.55e-05.
+- Held-out final 30% test block: R2 = 0.971167; MAE = 4.4e-05;
+  RMSE = 6.1e-05.
+- The separate validation-scheme comparison reports AAKR R2 values of 0.996961
+  for random-split CV, 0.978262 for blocked CV, 0.960894 for median
+  rolling-origin CV, and 0.971167 for the held-out last 30%.
+
+These scores describe reconstruction/prediction of the workbook-derived target
+from the selected operating and physics features. The notebook explicitly
+cautions that a high R2 does not by itself show that the model learned the
+underlying fouling mechanism or can forecast future fouling behavior.
+
+Limitations and interpretation
+------------------------------
+- The data validation report identifies this as a digitization grid, not a
+  sensor logging interval, and reports strong lag-1 target autocorrelation
+  (0.92), meaning neighboring rows are very similar and the effective sample
+  size is much smaller than the row count.
+- The report also flags a median heat-balance error of 64.2% and a 0.40
+  correlation between target and time. These are important data-quality and
+  interpretation cautions, not effects that hyperparameter tuning resolves.
+- Random-split scores are less representative of forecasting a later period
+  than the time-ordered and rolling-origin evaluations.
+- The held-out score is one chronological test block from one continuous run;
+  it does not establish performance across independent experiments or operating
+  conditions.
+
+Source files
+------------
+- Fouling_ML_Model_Comparison.ipynb: AAKR implementations, search grid,
+  selection procedure, and saved tuning/validation outputs.
+- model_results.csv: final model comparison metrics.
+- validation_scheme_comparison.csv: scores under different validation schemes.
+- data_validation_report.csv: data checks and identified caveats.

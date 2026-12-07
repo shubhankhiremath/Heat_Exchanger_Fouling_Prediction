@@ -1,0 +1,30 @@
+Check,Result,Status
+Required columns present,all present,PASS
+Number of rows,1000,INFO
+Missing values in original measurements,0,PASS
+Missing values in target,0 (rolling targets legitimately start with blanks),PASS
+Duplicate rows,0,PASS
+Constant measurement columns,none,PASS
+Non-numeric measurement columns,none,PASS
+Time strictly increasing,True,PASS
+Time step (hours),"mean 0.6326, min 0.632, max 0.633, std 0.00048",INFO
+Evenly spaced time axis,"yes (digitization grid, not sensor logging interval)",WARN
+Time span (h),0.0 to 632.0,INFO
+"Temperatures within 0-100 (water, assumed degC)","min 11.3, max 47.6",PASS
+Flows > 0,"Fhot 0.76-1.77, Fcold 0.42-1.33 GPM",PASS
+Hot side cools (HotIn > HotOut),0 violations,PASS
+Cold side heats (ColdOut > ColdIn),0 violations,PASS
+LMTD valid (DT1>0 and DT2>0),"0 invalid rows; min DT1 11.27, min DT2 9.21",PASS
+Temperature cross (ColdOut > HotOut),17 rows -> counter-current arrangement supported,INFO
+Median heat-balance error,64.2 %  (ideal < ~10-15 %),WARN
+Rows with heat-balance error > 20 %,97.0 %,WARN
+Median Q_hot / Q_cold,1.95  (ideal 1.0),WARN
+Correlation Q_hot vs Q_cold,-0.24  (should be strongly positive),WARN
+Independent recomputation of Rf vs workbook,max abs difference 4.34e-19,PASS
+U_clean (provisional baseline),428.2 W/m2K - median of first 20 rows; needs external validation,WARN
+Rows with negative Rf (U above baseline),27,WARN
+Robust-z outliers (>3.5 MAD) per variable,"{'TempHotIn': 0, 'TempHotOut': 0, 'TempColdIn': 0, 'TempColdOut': 0, 'Fhot': 0, 'Fcold': 0}",PASS
+Sudden point-to-point jumps (>6 robust sigma),"{'TempHotIn': 1, 'TempHotOut': 0, 'TempColdIn': 0, 'TempColdOut': 0, 'Fhot': 0, 'Fcold': 0}",INFO
+Largest level shift (10-pt means) - time (h),TempHotIn: t=258h; TempHotOut: t=258h; Fhot: t=271h; U_W_m2K: t=259h  -> possible operating-condition change or cleaning event,WARN
+Target autocorrelation lag 1 / 10 / 50,"0.92 / 0.53 / 0.25  -> neighbouring rows nearly duplicate, effective sample size << rows",WARN
+Correlation target vs time,0.40  (a clean fouling curve would be strongly positive),WARN
